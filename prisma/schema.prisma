@@ -1,0 +1,163 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum ApproachType {
+  BRUTE_FORCE
+  BETTER
+  OPTIMAL
+}
+
+model User {
+  id               String             @id @default(uuid())
+  name             String?
+  email            String             @unique
+  emailVerified    DateTime?
+  image            String?
+  password         String // hashed password
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  questions        Question[]
+  favorites        Favorite[]
+  history          History[]
+  learningProgress LearningProgress[]
+  rateLimits       RateLimit[]
+}
+
+model Question {
+  id                 String         @id @default(uuid())
+  userId             String
+  user               User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title              String
+  difficulty         Difficulty
+  category           String
+  topic              String
+  pattern            String
+  conceptsRequired   String[]
+  interviewFrequency Float          @default(0.0)
+  companyTags        String[]
+  constraints        String[]
+  inputFormat        String
+  outputFormat       String
+  problemStatement   String
+  url                String?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  solutions          Solution[]
+  approaches         Approach[]
+  revisionNotes      RevisionNote[]
+  tags               Tag[]
+  favorites          Favorite[]
+  history            History[]
+  interviewQAs       InterviewQA[]
+}
+
+model Solution {
+  id           String       @id @default(uuid())
+  questionId   String
+  question     Question     @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  language     String
+  approach     ApproachType @default(OPTIMAL)
+  code         String
+  comments     String?
+  explanation  String?
+  complexity   String?
+  sampleOutput String?
+  createdAt    DateTime     @default(now())
+}
+
+model Approach {
+  id              String       @id @default(uuid())
+  questionId      String
+  question        Question     @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  type            ApproachType
+  logic           String
+  steps           String[]
+  advantages      String[]
+  limitations     String[]
+  timeComplexity  String
+  spaceComplexity String
+  explanation     String?
+  createdAt       DateTime     @default(now())
+}
+
+model RevisionNote {
+  id               String   @id @default(uuid())
+  questionId       String   @unique
+  question         Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  keyPattern       String
+  importantFormula String?
+  commonMistakes   String[]
+  interviewTips    String[]
+  memoryTricks     String[]
+  createdAt        DateTime @default(now())
+}
+
+model Tag {
+  id        String     @id @default(uuid())
+  name      String     @unique
+  questions Question[]
+}
+
+model Favorite {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, questionId])
+}
+
+model History {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  viewedAt   DateTime @default(now())
+}
+
+model LearningProgress {
+  id                   String   @id @default(uuid())
+  userId               String
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date                 DateTime @default(now())
+  questionsSolvedCount Int      @default(0)
+  streakCount          Int      @default(0)
+  createdAt            DateTime @default(now())
+
+  @@unique([userId, date])
+}
+
+model InterviewQA {
+  id         String   @id @default(uuid())
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  q          String
+  a          String
+  createdAt  DateTime @default(now())
+}
+
+model RateLimit {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String
+  createdAt DateTime @default(now())
+
+  @@index([userId, endpoint, createdAt])
+}
